@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111315"><link rel="manifest" href="manifest.webmanifest">
+<title>FORGE — Workout Tracker</title>
+<style>
+:root{color-scheme:dark;--bg:#111315;--surface:#1b1e22;--surface2:#24292f;--line:#30363d;--text:#f4f5f6;--muted:#9ba3ad;--accent:#b8f36b;--danger:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{max-width:700px;margin:auto;padding:20px 17px 12px;display:flex;align-items:center;justify-content:space-between}h1{font-size:24px;letter-spacing:2px;margin:0;font-weight:900}header small{color:var(--muted);font-size:10px;letter-spacing:1.3px}
+main{max-width:700px;margin:auto;padding:8px 14px 25px}.screen{display:none}.screen.active{display:block}h2{font-size:23px;margin:10px 2px 16px}h3{font-size:16px;margin:0 0 12px}.muted{color:var(--muted)}.sub{font-size:12px;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:15px;margin:10px 0}.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.grow{flex:1;min-width:0}
+button,input,select{font:inherit}button{cursor:pointer}.btn{border:0;border-radius:11px;padding:12px 15px;font-weight:750}.primary{background:var(--accent);color:#18200e}.secondary{background:var(--surface2);border:1px solid var(--line);color:var(--text)}.quiet{background:transparent;border:0;color:var(--muted);padding:8px}.danger{color:var(--danger);background:transparent;border:0;padding:8px}
+input,select{width:100%;background:#121518;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}label{display:block;color:var(--muted);font-size:12px;margin:12px 0 6px}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:10;background:#191c20f2;border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:4px;backdrop-filter:blur(14px)}nav button{width:min(20%,130px);background:transparent;border:0;border-radius:10px;color:var(--muted);padding:8px 2px;font-size:11px}nav button span{display:block;font-size:19px;margin-bottom:3px}nav button.active{color:var(--accent);background:#2a3025}
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:var(--surface2);border-radius:11px;padding:11px}.stat strong{font-size:21px;display:block;margin-top:4px}.stat small{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.exercise{padding:13px 0;border-bottom:1px solid var(--line)}.exercise:last-child{border:0}.badge{font-size:10px;color:var(--accent);background:#303b27;padding:5px 8px;border-radius:99px;white-space:nowrap}
+.sethead,.setrow{display:grid;grid-template-columns:32px 1fr 1fr 38px;gap:7px;align-items:center;text-align:center}.sethead{font-size:10px;color:var(--muted);padding:12px 0 6px}.setrow{padding:5px 0}.setrow input{text-align:center;padding:10px 4px}.setnum{color:var(--muted);font-size:13px}
+.full{width:100%;margin-top:12px}.empty{text-align:center;padding:24px 12px;color:var(--muted);font-size:13px;line-height:1.5}
+.search{margin-bottom:10px}.chips{display:flex;gap:6px;overflow:auto;padding:2px 0 10px}.chip{white-space:nowrap;border:1px solid var(--line);background:transparent;color:var(--muted);padding:7px 11px;border-radius:99px;font-size:12px}.chip.active{color:var(--accent);border-color:var(--accent);background:#293222}
+.workout-card{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:14px;margin:9px 0}.workout-card h3{margin:0}.divider{height:1px;background:var(--line);margin:14px 0}
+canvas{width:100%;height:170px;display:block}.tiny{font-size:11px;color:var(--muted)}
+</style></head>
+<body>
+<header><div><h1>FORGE</h1><small>WORKOUT TRACKER</small></div><span class="badge" id="saveState">SAVED</span></header>
+<main>
+<section id="home" class="screen active">
+ <h2>Workout</h2>
+ <div class="statgrid"><div class="stat"><small>This week</small><strong id="weekCount">0</strong><small>workouts</small></div><div class="stat"><small>Total volume</small><strong id="weekVolume">0</strong><small>kg this week</small></div><div class="stat"><small>Sessions</small><strong id="totalSessions">0</strong><small>all time</small></div></div>
+ <div class="card">
+  <div class="row between"><div><div class="sub">READY WHEN YOU ARE</div><h3 style="font-size:20px;margin:5px 0">Start a workout</h3></div><span style="font-size:25px">🏋️</span></div>
+  <label>Workout name</label><input id="workoutName" value="Workout">
+  <button class="btn primary full" id="startWorkout">Start empty workout</button>
+ </div>
+ <h3 style="margin:22px 3px 8px">Your routines</h3><div id="homeRoutines"></div>
+ <h3 style="margin:22px 3px 8px">Recent workouts</h3><div id="recentWorkouts"></div>
+</section>
+<section id="active" class="screen">
+ <div class="row between"><button class="quiet" id="cancelWorkout">‹ Cancel</button><span class="badge">WORKOUT IN PROGRESS</span></div>
+ <h2 id="activeTitle">Workout</h2>
+ <div id="activeExercises"></div>
+ <button class="btn secondary full" id="addExerciseActive">＋ Add exercise</button>
+ <button class="btn primary full" id="finishWorkout">Finish workout</button>
+</section>
+<section id="routines" class="screen">
+ <h2>Routines</h2>
+ <div class="card"><h3>Create a routine</h3><label>Routine name</label><input id="routineName" placeholder="e.g. Upper Body A"><button class="btn primary full" id="createRoutine">Create routine</button></div>
+ <div id="routineList"></div>
+</section>
+<section id="history" class="screen">
+ <h2>History</h2><div id="historyList"></div>
+</section>
+<section id="exercises" class="screen">
+ <h2>Exercises</h2><input class="search" id="exerciseSearch" placeholder="Search exercises">
+ <div class="chips" id="muscleFilters"></div><div class="card" id="exerciseList" style="padding:4px 14px"></div>
+</section>
+</main>
+<nav>
+ <button class="active" data-screen="home"><span>⌂</span>Workout</button>
+ <button data-screen="routines"><span>▤</span>Routines</button>
+ <button data-screen="history"><span>◷</span>History</button>
+ <button data-screen="exercises"><span>＋</span>Exercises</button>
+</nav>
+<script>
+const $=id=>document.getElementById(id);
+const catalog=[
+["Barbell Bench Press","Chest","Barbell"],["Dumbbell Bench Press","Chest","Dumbbell"],["Incline Barbell Bench Press","Chest","Barbell"],["Incline Dumbbell Press","Chest","Dumbbell"],["Decline Bench Press","Chest","Barbell"],["Chest Press Machine","Chest","Machine"],["Pec Deck","Chest","Machine"],["Cable Chest Fly","Chest","Cable"],["Dumbbell Fly","Chest","Dumbbell"],["Push-up","Chest","Bodyweight"],
+["Pull-up","Back","Bodyweight"],["Chin-up","Back","Bodyweight"],["Lat Pulldown","Back","Cable"],["Close-Grip Lat Pulldown","Back","Cable"],["Seated Cable Row","Back","Cable"],["Chest-Supported Row","Back","Machine"],["Barbell Bent-Over Row","Back","Barbell"],["One-Arm Dumbbell Row","Back","Dumbbell"],["T-Bar Row","Back","Machine"],["Straight-Arm Pulldown","Back","Cable"],["Back Extension","Back","Bodyweight"],
+["Barbell Back Squat","Legs","Barbell"],["Front Squat","Legs","Barbell"],["Goblet Squat","Legs","Dumbbell"],["Leg Press","Legs","Machine"],["Hack Squat","Legs","Machine"],["Bulgarian Split Squat","Legs","Dumbbell"],["Walking Lunge","Legs","Dumbbell"],["Leg Extension","Legs","Machine"],["Seated Leg Curl","Legs","Machine"],["Lying Leg Curl","Legs","Machine"],["Romanian Deadlift","Legs","Barbell"],["Conventional Deadlift","Legs","Barbell"],["Hip Thrust","Legs","Barbell"],["Standing Calf Raise","Legs","Machine"],["Seated Calf Raise","Legs","Machine"],
+["Overhead Press","Shoulders","Barbell"],["Seated Dumbbell Shoulder Press","Shoulders","Dumbbell"],["Arnold Press","Shoulders","Dumbbell"],["Machine Shoulder Press","Shoulders","Machine"],["Dumbbell Lateral Raise","Shoulders","Dumbbell"],["Cable Lateral Raise","Shoulders","Cable"],["Reverse Pec Deck","Shoulders","Machine"],["Face Pull","Shoulders","Cable"],["Dumbbell Front Raise","Shoulders","Dumbbell"],
+["Barbell Curl","Arms","Barbell"],["Dumbbell Curl","Arms","Dumbbell"],["Hammer Curl","Arms","Dumbbell"],["Preacher Curl","Arms","Machine"],["Cable Curl","Arms","Cable"],["Incline Dumbbell Curl","Arms","Dumbbell"],["Triceps Pushdown","Arms","Cable"],["Rope Pushdown","Arms","Cable"],["Skull Crusher","Arms","Barbell"],["Overhead Triceps Extension","Arms","Cable"],["Close-Grip Bench Press","Arms","Barbell"],["Dip","Arms","Bodyweight"],
+["Cable Crunch","Core","Cable"],["Crunch","Core","Bodyweight"],["Hanging Knee Raise","Core","Bodyweight"],["Hanging Leg Raise","Core","Bodyweight"],["Plank","Core","Bodyweight"],["Ab Wheel Rollout","Core","Bodyweight"],["Russian Twist","Core","Bodyweight"],
+["Barbell Shrug","Other","Barbell"],["Dumbbell Shrug","Other","Dumbbell"],["Wrist Curl","Other","Dumbbell"],["Farmer's Carry","Other","Dumbbell"],["Hip Abduction Machine","Legs","Machine"],["Hip Adduction Machine","Legs","Machine"]
+].map(([name,muscle,equipment])=>({name,muscle,equipment}));
+const muscles=["All","Chest","Back","Legs","Shoulders","Arms","Core","Other"];
+const defaultState={routines:[],workouts:[]};
+let db={...defaultState};let current=null,filter="All";
+function load(){try{db={...defaultState,...JSON.parse(localStorage.getItem("forge-v2")||"{}")}}catch{db={...defaultState}}}
+function persist(){try{localStorage.setItem("forge-v2",JSON.stringify(db));$("saveState").textContent="SAVED"}catch(e){$("saveState").textContent="SAVE ERROR";alert("Could not save data in this browser. Check available storage.")}renderAll()}
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.screen===id));window.scrollTo(0,0)}
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function dateText(d){return new Date(d).toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})}
+function start(name,items=[]){current={id:Date.now(),name,started:new Date().toISOString(),exercises:items.map(x=>({name:x.name,sets:Array.from({length:Number(x.sets)||3},()=>({weight:x.weight||"",reps:x.reps||""}))}))};$("activeTitle").textContent=name;renderActive();show("active")}
+function renderActive(){$("activeExercises").innerHTML=current.exercises.length?current.exercises.map((e,i)=>`<div class="workout-card"><div class="row between"><div class="grow"><h3>${safe(e.name)}</h3><small class="muted">${catalog.find(x=>x.name===e.name)?.muscle||""}</small></div><button class="danger" data-remove-ex="${i}">Remove</button></div><div class="sethead"><span>SET</span><span>KG</span><span>REPS</span><span>✓</span></div>${e.sets.map((s,j)=>`<div class="setrow"><span class="setnum">${j+1}</span><input aria-label="Weight" type="number" min="0" step=".5" placeholder="—" value="${safe(s.weight)}" data-e="${i}" data-s="${j}" data-field="weight"><input aria-label="Reps" type="number" min="0" step="1" placeholder="—" value="${safe(s.reps)}" data-e="${i}" data-s="${j}" data-field="reps"><button class="quiet" data-done="${i}-${j}">○</button></div>`).join("")}<button class="quiet" data-add-set="${i}">＋ Add set</button></div>`).join(""):'<div class="empty">Add an exercise to get started.</div>'}
+$("activeExercises").addEventListener("change",e=>{let t=e.target;if(t.dataset.e!==undefined){let s=current.exercises[+t.dataset.e].sets[+t.dataset.s];s[t.dataset.field]=t.value}});
+$("activeExercises").addEventListener("click",e=>{let t=e.target;if(t.dataset.addSet!==undefined){let a=current.exercises[+t.dataset.addSet].sets;a.push({weight:a.at(-1)?.weight||"",reps:a.at(-1)?.reps||""});renderActive()}if(t.dataset.removeEx!==undefined){current.exercises.splice(+t.dataset.removeEx,1);renderActive()}if(t.dataset.done!==undefined){t.textContent=t.textContent==="○"?"✓":"○";t.style.color=t.textContent==="✓"?"var(--accent)":"var(--muted)"}});
+function chooseExercise(){let name=prompt("Exercise name (search the Exercises tab for ideas):");if(!name)return;let found=catalog.find(x=>x.name.toLowerCase()===name.toLowerCase());if(!found){alert("That exercise isn't in the library yet. Choose one from the Exercises tab.");return}current.exercises.push({name:found.name,sets:[{weight:"",reps:""},{weight:"",reps:""},{weight:"",reps:""}]});renderActive()}
+$("addExerciseActive").onclick=chooseExercise;
+$("startWorkout").onclick=()=>start($("workoutName").value.trim()||"Workout");
+$("cancelWorkout").onclick=()=>{if(confirm("Discard this workout?")){current=null;show("home")}};
+$("finishWorkout").onclick=()=>{if(!current||!current.exercises.length)return alert("Add at least one exercise first.");let done=current.exercises.map(e=>({...e,sets:e.sets.filter(s=>s.weight!==""&&s.reps!=="").map(s=>({weight:Number(s.weight),reps:Number(s.reps)}))})).filter(e=>e.sets.length);if(!done.length)return alert("Enter weight and reps for at least one set.");db.workouts.push({...current,finished:new Date().toISOString(),exercises:done});current=null;persist();show("home")};
+function renderRoutines(){$("homeRoutines").innerHTML=db.routines.length?db.routines.map(r=>`<div class="workout-card row between"><div class="grow"><b>${safe(r.name)}</b><br><small class="muted">${r.exercises.length} exercises</small></div><button class="btn secondary" data-start-routine="${r.id}">Start</button></div>`).join(""):'<div class="empty">Create routines for workouts you repeat.</div>';$("routineList").innerHTML=db.routines.length?db.routines.map(r=>`<div class="workout-card"><div class="row between"><div><h3>${safe(r.name)}</h3><small class="muted">${r.exercises.length} exercises</small></div><button class="danger" data-delete-routine="${r.id}">Delete</button></div><div class="sub" style="margin-top:10px">${r.exercises.map(e=>safe(e.name)+" · "+e.sets+" sets").join("<br>")}</div><button class="btn primary full" data-start-routine="${r.id}">Start workout</button></div>`).join(""):'<div class="empty">No routines yet. Create one above.</div>'}
+$("createRoutine").onclick=()=>{let name=$("routineName").value.trim();if(!name)return alert("Give your routine a name.");let names=prompt("Enter exercise names separated by commas. You can use the Exercises tab for the list.");if(names===null)return;let picked=names.split(",").map(n=>catalog.find(x=>x.name.toLowerCase()===n.trim().toLowerCase())).filter(Boolean);if(!picked.length)return alert("No matching exercises found. Use the exact exercise names from the library.");db.routines.push({id:Date.now(),name,exercises:picked.map(x=>({name:x.name,sets:3,weight:"",reps:"8"}))});$("routineName").value="";persist()};
+document.addEventListener("click",e=>{let t=e.target;if(t.dataset.startRoutine){let r=db.routines.find(x=>x.id==t.dataset.startRoutine);if(r)start(r.name,r.exercises)}if(t.dataset.deleteRoutine){if(confirm("Delete this routine?")){db.routines=db.routines.filter(x=>x.id!=t.dataset.deleteRoutine);persist()}}});
+function renderHistory(){let list=[...db.workouts].reverse();$("historyList").innerHTML=list.length?list.map(w=>`<div class="workout-card"><div class="row between"><div><h3>${safe(w.name)}</h3><small class="muted">${dateText(w.finished)} · ${w.exercises.length} exercises</small></div><span class="badge">${w.exercises.reduce((n,e)=>n+e.sets.length,0)} sets</span></div><div class="sub" style="margin-top:10px">${w.exercises.map(e=>safe(e.name)+" · "+e.sets.map(s=>s.weight+" × "+s.reps).join(", ")).join("<br>")}</div></div>`).join(""):'<div class="empty">Your completed workouts will show here.</div>';$("recentWorkouts").innerHTML=list.slice(0,3).map(w=>`<div class="exercise row between"><div><b>${safe(w.name)}</b><br><small class="muted">${dateText(w.finished)} · ${w.exercises.length} exercises</small></div><span class="badge">${w.exercises.reduce((n,e)=>n+e.sets.length,0)} sets</span></div>`).join("")||'<div class="empty">No workouts yet.</div>'}
+function renderStats(){let week=Date.now()-7*86400000,ws=db.workouts.filter(w=>new Date(w.finished).getTime()>=week),vol=ws.flatMap(w=>w.exercises).flatMap(e=>e.sets).reduce((n,s)=>n+s.weight*s.reps,0);$("weekCount").textContent=ws.length;$("weekVolume").textContent=Math.round(vol).toLocaleString();$("totalSessions").textContent=db.workouts.length}
+function renderExercises(){let q=$("exerciseSearch").value.toLowerCase();$("muscleFilters").innerHTML=muscles.map(m=>`<button class="chip ${filter===m?"active":""}" data-muscle="${m}">${m}</button>`).join("");let items=catalog.filter(e=>(filter==="All"||e.muscle===filter)&&(e.name+" "+e.equipment).toLowerCase().includes(q));$("exerciseList").innerHTML=items.map(e=>`<div class="exercise row between"><div class="grow"><b>${e.name}</b><br><small class="muted">${e.muscle} · ${e.equipment}</small></div><span class="badge">${e.muscle}</span></div>`).join("")||'<div class="empty">No exercises found.</div>'}
+$("muscleFilters").onclick=e=>{if(e.target.dataset.muscle){filter=e.target.dataset.muscle;renderExercises()}};$("exerciseSearch").oninput=renderExercises;
+function renderAll(){renderRoutines();renderHistory();renderStats();renderExercises()}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.screen));
+load();renderAll();
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script></body></html>

@@ -1,0 +1,9 @@
+{
+  "name": "FORGE Workout Tracker",
+  "short_name": "FORGE",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#111315",
+  "theme_color": "#111315",
+  "description": "Simple strength training and workout log."
+}
