@@ -351,7 +351,91 @@ function persist(){db.activeWorkout=current;try{localStorage.setItem("forge-v2",
 function scheduleCloudSave(){clearTimeout(saveTimer);saveTimer=setTimeout(saveCloud,900)}
 async function saveCloud(){if(!currentUser||!supabaseClient){setCloudState("LOCAL ONLY");return false}setCloudState("SYNCING…");try{const {error}=await supabaseClient.from("forge_data").upsert({user_id:currentUser.id,data:db,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(error){console.error(error);setCloudState("SYNC ERROR");return false}setCloudState("CLOUD SYNCED");return true}catch(e){console.error(e);setCloudState("SYNC ERROR");return false}}
 function mergeData(a,b){const merge=(x,y)=>{const m=new Map();[...(x||[]),...(y||[])].forEach(v=>m.set(String(v.id),v));return [...m.values()].sort((u,v)=>Number(u.id)-Number(v.id))};return {...a,...b,routines:merge(a.routines,b.routines),workouts:merge(a.workouts,b.workouts),activeWorkout:b.activeWorkout||a.activeWorkout||null,exerciseNotes:{...(a.exerciseNotes||{}),...(b.exerciseNotes||{})}}}
-async function syncAccount(){if(!currentUser)return;setCloudState("SYNCING…");db={...defaultState};current=null;const {data,error}=await supabaseClient.from("forge_data").select("data").eq("user_id",currentUser.id).maybeSingle();if(error){setCloudState("SYNC ERROR");alert("Could not load cloud data: "+error.message);return}if(data?.data){db={...defaultState,...data.data}}applyTheme();localStorage.setItem("forge-v2",JSON.stringify(db));const synced=await saveCloud();current=db.activeWorkout||null;if(current){$("activeTitle").textContent=current.name;renderActive();show("active");startWorkoutClock()}renderAll();$("accountStatus").textContent=currentUser.email;$("signedInEmail").textContent="Signed in as "+currentUser.email;$("authFields").style.display="none";$("signedInPanel").style.display="block";$("accountCard").style.display="block";if(!synced)setCloudState("SYNC ERROR")}
+async function syncAccount() {
+    if (!currentUser || !supabaseClient) return;
+
+    setCloudState("SYNCING…");
+
+    try {
+        // Load data belonging to the currently signed-in user
+        const { data, error } = await supabaseClient
+            .from("forge_data")
+            .select("data")
+            .eq("user_id", currentUser.id)
+            .maybeSingle();
+
+        // Never overwrite anything if the database lookup fails
+        if (error) {
+            console.error("Cloud load failed:", error);
+            setCloudState("SYNC ERROR");
+            alert("Could not load cloud data: " + error.message);
+            return;
+        }
+
+        // Existing cloud data found
+        if (data && data.data) {
+            db = {
+                ...defaultState,
+                ...data.data
+            };
+
+            localStorage.setItem("forge-v2", JSON.stringify(db));
+        }
+
+        // No cloud record exists: check for local data first
+        else {
+            const localData = localStorage.getItem("forge-v2");
+
+            if (localData) {
+                try {
+                    db = {
+                        ...defaultState,
+                        ...JSON.parse(localData)
+                    };
+                } catch (e) {
+                    console.error("Local data could not be parsed:", e);
+                    alert("Local workout data could not be loaded. Cloud data has not been changed.");
+                    setCloudState("SYNC ERROR");
+                    return;
+                }
+            } else {
+                // Genuinely new account
+                db = { ...defaultState };
+            }
+        }
+
+        applyTheme();
+
+        // Save only after a successful cloud lookup
+        const synced = await saveCloud();
+
+        if (!synced) {
+            setCloudState("SYNC ERROR");
+        }
+
+        current = db.activeWorkout || null;
+
+        if (current) {
+            $("activeTitle").textContent = current.name;
+            renderActive();
+            show("active");
+            startWorkoutClock();
+        }
+
+        renderAll();
+
+        $("accountStatus").textContent = currentUser.email;
+        $("signedInEmail").textContent = "Signed in as " + currentUser.email;
+        $("authFields").style.display = "none";
+        $("signedInPanel").style.display = "block";
+        $("accountCard").style.display = "block";
+
+    } catch (e) {
+        console.error("Account sync failed:", e);
+        setCloudState("SYNC ERROR");
+        alert("Account synchronisation failed. Your cloud data has not been intentionally overwritten.");
+    }
+}
 function show(id){if(id==="progress")setTimeout(renderProgress,30);document.body.classList.toggle("workout-active",id==="active");document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.screen===id));window.scrollTo(0,0)}
 function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function dateText(d){return new Date(d).toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})}
